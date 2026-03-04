@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="Профессиональный инженерный калькулятор для HVAC, климатики и водяных насосов">
+    
+    <!-- VK Bridge обязателен для VK Mini Apps -->
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <title>HVAC Pro Engineer - VK Mini App</title>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto+Mono:wght@300;400;600&family=Inter:wght@400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        :root {
+            --primary: #00f2ff;
+            --secondary: #00ff88;
+            --accent: #ff6b6b;
+            --warning: #ffc107;
+            --bg: #0a0e1a;
+            --panel: rgba(15, 23, 42, 0.95);
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --border: rgba(148, 163, 184, 0.2);
+            --vk-blue: #0077ff;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 10px;
+            padding-bottom: 100px;
+            line-height: 1.6;
+        }
+        
+        @supports (padding-top: env(safe-area-inset-top)) {
+            body {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: calc(100px + env(safe-area-inset-bottom));
+            }
+        }
+        
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, rgba(0,242,255,0.1), rgba(0,255,136,0.05));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 20px rgba(0, 242, 255, 0.3);
+        }
+        
+        .logo-text h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 1px;
+        }
+        
+        .logo-text p {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+        
+        /* VK Info Bar */
+        .vk-info {
+            background: rgba(0, 119, 255, 0.1);
+            border: 1px solid var(--vk-blue);
+            border-radius: 10px;
+            padding: 10px 15px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+        }
+        
+        .vk-info span {
+            color: var(--vk-blue);
+            font-weight: 600;
+        }
+        
+        /* Module Selector */
+        .module-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+            margin: 0 -5px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) var(--border);
+        }
+        
+        .module-tabs::-webkit-scrollbar {
+            height: 4px;
+        }
+        
+        .module-tabs::-webkit-scrollbar-track {
+            background: var(--border);
+            border-radius: 4px;
+        }
+        
+        .module-tabs::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 4px;
+        }
+        
+        .module-tab {
+            flex: 0 0 auto;
+            padding: 10px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid transparent;
+            border-radius: 25px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        
+        .module-tab.active {
+            background: linear-gradient(135deg, rgba(0,242,255,0.2), rgba(0,255,136,0.2));
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+        }
+        
+        .module-tab:hover:not(.active) {
+            border-color: var(--border);
+            color: var(--text);
+        }
+        
+        /* Main Content */
+        .content-area {
+            display: none;
+        }
+        
+        .content-area.active {
+            display: block;
+            animation: fadeIn 0.4s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Cards */
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .card-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            color: var(--primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .card-title span {
+            font-size: 1.2rem;
+        }
+        
+        /* Inputs */
+        .input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .input-group {
+            margin-bottom: 5px;
+        }
+        
+        .input-group.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--muted);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            font-family: 'Roboto Mono', monospace;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 242, 255, 0.1);
+        }
+        
+        .input-hint {
+            font-size: 0.7rem;
+            color: #64748b;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #0a0e1a;
+            box-shadow: 0 4px 20px rgba(0, 242, 255, 0.3);
+        }
+        
+        .btn-secondary {
+            background: rgba(0, 242, 255, 0.1);
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .btn-vk {
+            background: var(--vk-blue);
+            color: white;
+        }
+        
+        .btn-accent {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            color: white;
+        }
+        
+        .btn:active {
+            transform: scale(0.98);
+        }
+        
+        /* Results */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 20px 0;
+        }
+        
+        .result-item {
+            background: linear-gradient(135deg, rgba(0,242,255,0.1), rgba(0,255,136,0.05));
+            border: 1px solid rgba(0,242,255,0.3);
+            border-radius: 12px;
+            padding: 15px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .result-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+        }
+        
+        .result-item.warning {
+            border-color: var(--warning);
+            background: linear-gradient(135deg, rgba(255,193,7,0.1), rgba(255,152,0,0.05));
+        }
+        
+        .result-item.warning::before {
+            background: var(--warning);
+        }
+        
+        .result-item.critical {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, rgba(255,107,107,0.1), rgba(244,67,54,0.05));
+        }
+        
+        .result-item.critical::before {
+            background: var(--accent);
+        }
+        
+        .result-label {
+            font-size: 0.7rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+        
+        .result-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            color: var(--secondary);
+            font-weight: 700;
+        }
+        
+        .result-unit {
+            font-size: 0.75rem;
+            color: var(--muted);
+            margin-left: 3px;
+        }
+        
+        .result-status {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            padding: 3px 8px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        
+        .status-ok {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--secondary);
+        }
+        
+        .status-warning {
+            background: rgba(255, 193, 7, 0.2);
+            color: var(--warning);
+        }
+        
+        .status-critical {
+            background: rgba(255, 107, 107, 0.2);
+            color: var(--accent);
+        }
+        
+        /* Charts */
+        .chart-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 15px 0;
+            height: 250px;
+        }
+        
+        /* Reference Tables */
+        .ref-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin: 15px 0;
+        }
+        
+        .ref-table th {
+            background: rgba(0, 242, 255, 0.2);
+            padding: 12px;
+            text-align: left;
+            color: var(--primary);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        
+        .ref-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .ref-table tr:hover {
+            background: rgba(0, 242, 255, 0.05);
+        }
+        
+        /* Accordion */
+        .accordion {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            overflow: hidden;
+        }
+        
+        .accordion-header {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+        
+        .accordion-content {
+            display: none;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+        
+        .accordion.active .accordion-content {
+            display: block;
+        }
+        
+        .accordion.active .accordion-icon {
+            transform: rotate(180deg);
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        
+        .quick-btn {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .quick-btn:hover {
+            border-color: var(--primary);
+            background: rgba(0, 242, 255, 0.1);
+        }
+        
+        .quick-btn-icon {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+        
+        .quick-btn-text {
+            font-size: 0.7rem;
+            color: var(--muted);
+        }
+        
+        /* Favorites */
+        .fav-item {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid var(--primary);
+        }
+        
+        .fav-info h4 {
+            font-size: 0.95rem;
+            margin-bottom: 3px;
+        }
+        
+        .fav-info p {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+        
+        .fav-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+        
+        .icon-btn:hover {
+            background: var(--primary);
+            color: #0a0e1a;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .modal.show {
+            display: block;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .modal-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        /* Loading */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 2000;
+        }
+        
+        .loading.show {
+            display: flex;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(0,242,255,0.2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #0a0e1a;
+            padding: 15px 25px;
+            border-radius: 25px;
+            font-weight: 600;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 3000;
+            box-shadow: 0 10px 30px rgba(0, 242, 255, 0.3);
+        }
+        
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        
+        /* Formula display */
+        .formula-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 10px 10px 0;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.85rem;
+        }
+        
+        .formula {
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .formula-desc {
+            color: var(--muted);
+            font-size: 0.75rem;
+        }
+        
+        /* Responsive */
+        @media (min-width: 768px) {
+            .input-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .results-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                color: black;
+            }
+            
+            .app-header, .module-tabs, .btn, .quick-actions, .vk-info {
+                display: none;
+            }
+            
+            .card {
+                break-inside: avoid;
+                border: 1px solid #ccc;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 20px; color: var(--primary);">Обработка данных...</p>
+    </div>
+    
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+    
+    <!-- Export Modal -->
+    <div class="modal" id="exportModal">
+        <div class="card" style="max-width: 500px; margin: 50px auto;">
+            <div class="modal-header">
+                <h3 class="modal-title">📤 Экспорт данных</h3>
+                <button class="close-modal" onclick="closeModal('exportModal')">✕</button>
+            </div>
+            <div class="quick-actions" style="grid-template-columns: 1fr 1fr;">
+                <button class="quick-btn" onclick="exportPDF()">
+                    <div class="quick-btn-icon">📄</div>
+                    <div class="quick-btn-text">PDF Отчёт</div>
+                </button>
+                <button class="quick-btn" onclick="exportCSV()">
+                    <div class="quick-btn-icon">📊</div>
+                    <div class="quick-btn-text">CSV/Excel</div>
+                </button>
+                <button class="quick-btn" onclick="shareResults()">
+                    <div class="quick-btn-icon">📤</div>
+                    <div class="quick-btn-text">Поделиться</div>
+                </button>
+                <button class="quick-btn" onclick="printReport()">
+                    <div class="quick-btn-icon">🖨️</div>
+                    <div class="quick-btn-text">Печать</div>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Favorites Modal -->
+    <div class="modal" id="favoritesModal">
+        <div class="card" style="max-width: 500px; margin: 50px auto;">
+            <div class="modal-header">
+                <h3 class="modal-title">⭐ Избранное</h3>
+                <button class="close-modal" onclick="closeModal('favoritesModal')">✕</button>
+            </div>
+            <div id="favoritesList">
+                <!-- Список будет загружен динамически -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- History Modal -->
+    <div class="modal" id="historyModal">
+        <div class="card" style="max-width: 500px; margin: 50px auto;">
+            <div class="modal-header">
+                <h3 class="modal-title">📜 История расчетов</h3>
+                <button class="close-modal" onclick="closeModal('historyModal')">✕</button>
+            </div>
+            <div id="historyList">
+                <!-- История будет загружена динамически -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Header -->
+    <header class="app-header">
+        <div class="logo">
+            <div class="logo-icon">⚙️</div>
+            <div class="logo-text">
+                <h1>HVAC Pro Engineer</h1>
+                <p>Инженерный калькулятор климатики и насосов</p>
+            </div>
+        </div>
+        
+        <!-- VK Info Banner -->
+        <div class="vk-info">
+            <span>VK Mini Apps</span> • Работает в ВКонтакте • Сохраняйте расчеты в избранное
+        </div>
+        
+        <div class="module-tabs">
+            <div class="module-tab active" onclick="switchModule('pump', event)">
+                <span>💧</span> Насосы
+            </div>
+            <div class="module-tab" onclick="switchModule('air', event)">
+                <span>🌬️</span> Воздух
+            </div>
+            <div class="module-tab" onclick="switchModule('pipe', event)">
+                <span>🔧</span> Трубы
+            </div>
+            <div class="module-tab" onclick="switchModule('cooling', event)">
+                <span>❄️</span> Холод
+            </div>
+            <div class="module-tab" onclick="switchModule('heating', event)">
+                <span>🔥</span> Тепло
+            </div>
+            <div class="module-tab" onclick="switchModule('psychro', event)">
+                <span>💨</span> Психро
+            </div>
+        </div>
+    </header>
+
+    <!-- Pump Module -->
+    <div class="content-area active" id="pumpModule">
+        <div class="card">
+            <div class="card-title">
+                <span>💧</span> Параметры насоса
+            </div>
+            <div class="input-grid">
+                <div class="input-group">
+                    <label>Расход, м³/ч</label>
+                    <input type="number" id="pumpFlow" value="50" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Напор, м</label>
+                    <input type="number" id="pumpHead" value="30" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>КПД насоса, %</label>
+                    <input type="number" id="pumpEfficiency" value="75" min="0" max="100">
+                </div>
+                <div class="input-group">
+                    <label>Плотность, кг/м³</label>
+                    <input type="number" id="fluidDensity" value="1000">
+                </div>
+                <div class="input-group">
+                    <label>Давление паров, кПа</label>
+                    <input type="number" id="vaporPressure" value="2.34" step="0.01">
+                </div>
+                <div class="input-group">
+                    <label>Высота всасывания, м</label>
+                    <input type="number" id="suctionHead" value="3" step="0.1">
+                </div>
+                <div class="input-group full-width">
+                    <label>Потери на трение, м</label>
+                    <input type="number" id="frictionLosses" value="1" step="0.1">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+                <button class="btn btn-primary" onclick="calculatePump()">
+                    <span>⚡</span> Рассчитать
+                </button>
+                <button class="btn btn-secondary" onclick="saveToFavorites()">
+                    <span>⭐</span> Сохранить
+                </button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">
+                <span>📊</span> Результаты расчета
+            </div>
+            <div class="results-grid">
+                <div class="result-item" id="hydraulicPower">
+                    <div class="result-label">Гидравлическая мощность</div>
+                    <div><span class="result-value">0.00</span><span class="result-unit">кВт</span></div>
+                </div>
+                <div class="result-item" id="shaftPower">
+                    <div class="result-label">Мощность на валу</div>
+                    <div><span class="result-value">0.00</span><span class="result-unit">кВт</span></div>
+                </div>
+                <div class="result-item" id="motorPower">
+                    <div class="result-label">Мощность двигателя</div>
+                    <div><span class="result-value">0.00</span><span class="result-unit">кВт</span></div>
+                </div>
+                <div class="result-item" id="npshResult">
+                    <div class="result-label">NPSH доступный</div>
+                    <div><span class="result-value" id="npshValue">0.00</span><span class="result-unit">м</span></div>
+                    <div id="cavitationStatus"></div>
+                </div>
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="pumpChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Air Module -->
+    <div class="content-area" id="airModule">
+        <div class="card">
+            <div class="card-title">
+                <span>🌬️</span> Параметры воздуха
+            </div>
+            <div class="input-grid">
+                <div class="input-group full-width">
+                    <label>Расход воздуха, м³/ч</label>
+                    <input type="number" id="airFlow" value="5000">
+                </div>
+                <div class="input-group">
+                    <label>Тип воздуховода</label>
+                    <select id="ductType" onchange="toggleDuctWidth()">
+                        <option value="round">Круглый</option>
+                        <option value="rect">Прямоугольный</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Диаметр/высота, мм</label>
+                    <input type="number" id="ductSize" value="400">
+                </div>
+                <div class="input-group" id="ductWidthGroup">
+                    <label>Ширина, мм</label>
+                    <input type="number" id="ductWidth" value="400">
+                </div>
+                <div class="input-group full-width">
+                    <label>Длина участка, м</label>
+                    <input type="number" id="ductLength" value="20">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+                <button class="btn btn-primary" onclick="calculateAirFlow()">
+                    <span>⚡</span> Рассчитать
+                </button>
+                <button class="btn btn-secondary" onclick="saveToFavorites()">
+                    <span>⭐</span> Сохранить
+                </button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">
+                <span>📊</span> Результаты
+            </div>
+            <div class="results-grid">
+                <div class="result-item">
+                    <div class="result-label">Скорость воздуха</div>
+                    <div><span class="result-value" id="airVelocity">0.00</span><span class="result-unit">м/с</span></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Потери давления</div>
+                    <div><span class="result-value" id="pressureLossAir">0.00</span><span class="result-unit">Па</span></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Эквив. диаметр</div>
+                    <div><span class="result-value" id="equivalentDiameter">0</span><span class="result-unit">мм</span></div>
+                </div>
+                <div class="result-item" id="velocityResult">
+                    <div class="result-label">Статус</div>
+                    <div id="velocityStatus"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pipe Module -->
+    <div class="content-area" id="pipeModule">
+        <div class="card">
+            <div class="card-title">
+                <span>🔧</span> Параметры трубопровода
+            </div>
+            <div class="input-grid">
+                <div class="input-group full-width">
+                    <label>Расход, м³/ч</label>
+                    <input type="number" id="pipeFlow" value="30" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Диаметр трубы, мм</label>
+                    <input type="number" id="pipeDiameter" value="100">
+                </div>
+                <div class="input-group">
+                    <label>Длина, м</label>
+                    <input type="number" id="pipeLength" value="100">
+                </div>
+                <div class="input-group full-width">
+                    <label>Шероховатость, мм</label>
+                    <input type="number" id="pipeRoughness" value="0.045" step="0.001">
+                </div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+                <button class="btn btn-primary" onclick="calculatePipe()">
+                    <span>⚡</span> Рассчитать
+                </button>
+                <button class="btn btn-secondary" onclick="saveToFavorites()">
+                    <span>⭐</span> Сохранить
+                </button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">
+                <span>📊</span> Результаты
+            </div>
+            <div class="results-grid">
+                <div class="result-item">
+                    <div class="result-label">Скорость потока</div>
+                    <div><span class="result-value" id="pipeVelocity">0.00</span><span class="result-unit">м/с</span></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Число Рейнольдса</div>
+                    <div><span class="result-value" id="reynoldsNumber">0</span></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Коэф. трения</div>
+                    <div><span class="result-value" id="frictionFactor">0.0000</span></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Потери напора</div>
+                    <div><span class="result-value" id="headLoss">0.00</span><span class="result-unit">м</span></div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Потери давления</div>
+                    <div><span class="result-value" id="pipePressureLoss">0.00</span><span class="result-unit">кПа</span></div>
+                </div>
+                <div class="result-item" id="flowRegimeItem">
+                    <div class="result-label">Режим течения</div>
+                    <div id="flowRegime"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cooling Module (placeholder) -->
+    <div class="content-area" id="coolingModule">
+        <div class="card">
+            <div class="card-title">
+                <span>❄️</span> Холодильные машины
+            </div>
+            <p style="text-align: center; color: var(--muted); padding: 40px;">Модуль в разработке</p>
+        </div>
+    </div>
+
+    <!-- Heating Module (placeholder) -->
+    <div class="content-area" id="heatingModule">
+        <div class="card">
+            <div class="card-title">
+                <span>🔥</span> Отопление
+            </div>
+            <p style="text-align: center; color: var(--muted); padding: 40px;">Модуль в разработке</p>
+        </div>
+    </div>
+
+    <!-- Psychro Module (placeholder) -->
+    <div class="content-area" id="psychroModule">
+        <div class="card">
+            <div class="card-title">
+                <span>💨</span> Психрометрия
+            </div>
+            <p style="text-align: center; color: var(--muted); padding: 40px;">Модуль в разработке</p>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <div class="quick-btn" onclick="useTypicalValues()">
+            <div class="quick-btn-icon">📋</div>
+            <div class="quick-btn-text">Типовые</div>
+        </div>
+        <div class="quick-btn" onclick="clearInputs()">
+            <div class="quick-btn-icon">🧹</div>
+            <div class="quick-btn-text">Очистить</div>
+        </div>
+        <div class="quick-btn" onclick="openModal('favoritesModal')">
+            <div class="quick-btn-icon">⭐</div>
+            <div class="quick-btn-text">Избранное</div>
+        </div>
+        <div class="quick-btn" onclick="openModal('historyModal')">
+            <div class="quick-btn-icon">📜</div>
+            <div class="quick-btn-text">История</div>
+        </div>
+        <div class="quick-btn" onclick="openModal('exportModal')">
+            <div class="quick-btn-icon">📤</div>
+            <div class="quick-btn-text">Экспорт</div>
+        </div>
+        <div class="quick-btn" onclick="shareInVK()">
+            <div class="quick-btn-icon">🔄</div>
+            <div class="quick-btn-text">Поделиться</div>
+        </div>
+    </div>
+
+    <!-- VK Bridge initialization and main script -->
+    <script src="app.js"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker зарегистрирован: ', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Ошибка регистрации ServiceWorker: ', error);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
